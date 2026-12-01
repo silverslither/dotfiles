@@ -23,16 +23,21 @@ local function _config()
 
     fzf_lua.setup({
         "skim",
+        defaults = {
+            fzf_opts = { ["--multi"] = false }
+        },
         fzf_opts = {
             ["--algo"] = "arinae",
             ["--typos"] = true,
-            ["--layout"] = "default"
+            ["--layout"] = "default",
+            ["--no-multi"] = true
         },
         keymap = {
             fzf = {
                 true,
-                ["tab"] = "toggle+up",
-                ["shift-btab"] = "toggle+down"
+                ["alt-a"] = false,
+                ["tab"] = "up",
+                ["shift-btab"] = "down"
             }
         },
         files = {

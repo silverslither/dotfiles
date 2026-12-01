@@ -13,6 +13,11 @@ vim.o.linebreak = true
 
 vim.o.smartindent = true
 
+vim.o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+vim.o.foldlevel = 99
+vim.o.foldlevelstart = 99
+vim.o.foldmethod = "expr"
+
 vim.o.backupdir = vim.fn.stdpath("state") .. "/backup//"
 vim.o.backup = true
 

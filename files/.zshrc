@@ -124,17 +124,34 @@ export EDITOR=$VISUAL
 export PAGER=/usr/bin/less
 export AUR_PAGER=/usr/bin/nvim
 export MANPAGER='/usr/bin/nvim "+set scl=no" "+Man!"'
-export SKIM_DEFAULT_OPTIONS='--algo arinae --typos --case ignore --bind=tab:toggle+up,btab:toggle+down'
+export SKIM_DEFAULT_OPTIONS='--typos --case ignore --bind=tab:toggle+up,shift-btab:toggle+down'
 export CC=/usr/bin/clang
 export CXX=/usr/bin/clang++
 
 function _skim_paths() {
-    fd --hidden --no-ignore --exclude .git --exclude node_modules --exclude .venv --exclude venv --exclude __pycache__ --exclude .wine "$@"
+    local -a excluded_dirs=(
+        .git
+        node_modules
+        .venv
+        venv
+        __pycache__
+        .wine
+        .cache
+    )
+    fd --hidden --no-ignore "${excluded_dirs[@]/#/--exclude=}" "$@"
 }
 
 function e() {
+    local -a editor_excluded_dirs=(
+        .local/share/pnpm
+        .local/share/Steam
+        .config/vesktop/sessionData
+        .cache
+        .cargo/registry
+        .config/zen
+    )
     local selected
-    selected=$(_skim_paths --type f --type l | sk) && "$VISUAL" -- "$selected"
+    selected=$(_skim_paths --type f --type l "${editor_excluded_dirs[@]/#/--exclude=}" | sk --sync) && "$VISUAL" -- "$selected"
 }
 
 function d() {
