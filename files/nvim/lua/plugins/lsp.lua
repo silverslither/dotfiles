@@ -1,7 +1,9 @@
 local function _config()
+    vim.lsp.semantic_tokens.enable(false)
+
     vim.api.nvim_create_autocmd("LspAttach", {
         callback = function(event)
-            local opts = { buffer = event.buf }
+            local opts = { buf = event.buf }
             if (vim.g.colemak_enabled) then
                 vim.keymap.set("n", "E", vim.lsp.buf.hover, opts)
             else
@@ -43,6 +45,10 @@ local function _config()
                 }
             }
         }
+    })
+
+    vim.lsp.config("tinymist", {
+        settings = { exportPdf = "onSave" }
     })
 
     vim.lsp.enable("racket_langserver")

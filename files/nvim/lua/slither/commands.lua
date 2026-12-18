@@ -23,37 +23,49 @@ vim.api.nvim_create_autocmd({ "WinLeave", "BufLeave" }, {
 
 vim.api.nvim_create_autocmd("BufReadPre", {
     group = augroup,
-    callback = function(_args)
-        local bufnr = _args.buf
-        local filesize = vim.loop.fs_stat(vim.api.nvim_buf_get_name(bufnr)).size
-        local lines = #vim.fn.readfile(vim.api.nvim_buf_get_name(bufnr))
-        if filesize < 2 * 1024 * 1024 and filesize / lines < 1024 then return true end
+    callback = function(args)
+        local bufnr = args.buf
+        local name = vim.api.nvim_buf_get_name(bufnr)
+        local stat = name ~= "" and vim.uv.fs_stat(name) or nil
+        if not stat or stat.type ~= "file" or stat.size < 1024 then return end
 
-        vim.api.nvim_create_autocmd({ "LspAttach" }, {
-            buffer = bufnr,
-            callback = function(args)
+        if stat.size < 2 * 1024 * 1024 then
+            local f = io.open(name, "rb")
+            if not f then return end
+            local data = f:read("*a")
+            f:close()
+            local lines = select(2, data:gsub("\n", "")) + 1
+            if stat.size / lines < 1024 then return end
+        end
+
+        vim.api.nvim_create_autocmd("LspAttach", {
+            buf = bufnr,
+            callback = function(ev)
                 vim.schedule(function()
-                    vim.lsp.buf_detach_client(buf, args.data.client_id)
+                    vim.lsp.buf_detach_client(bufnr, ev.data.client_id)
                 end)
             end,
         })
 
         vim.schedule(function()
-            vim.treesitter.stop()
-            vim.opt_local.swapfile = false
-            vim.opt_local.foldmethod = "manual"
-            vim.opt_local.undoreload = 0
-            vim.opt_local.list = false
+            if not vim.api.nvim_buf_is_valid(bufnr) then return end
+            vim.treesitter.stop(bufnr)
+            vim.bo[bufnr].swapfile = false
+            vim.bo[bufnr].undoreload = 0
+            for _, win in ipairs(vim.fn.win_findbuf(bufnr)) do
+                vim.wo[win].foldmethod = "manual"
+                vim.wo[win].list = false
+            end
         end)
     end
 })
 
 vim.api.nvim_create_user_command("Redir", function(ctx)
-    local lines = vim.split(vim.api.nvim_exec(ctx.args, true), "\n", { plain = true })
+    local out = vim.api.nvim_exec2(ctx.args, { output = true }).output
     vim.cmd.new()
-    vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
-    vim.opt_local.modified = false
-    vim.opt_local.filetype = "text"
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, out)
+    vim.bo.modified = false
+    vim.bo.filetype = "text"
 end, { nargs = "+", complete = "command" })
 
 vim.api.nvim_create_user_command("MergeCompileCommands", function()

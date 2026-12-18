@@ -73,11 +73,16 @@ if vim.g.statusline_icons == nil then
     vim.g.statusline_icons = not vim.g.basic_terminal
 end
 
+local ft_hlgroups = {}
 local theme = nil
-if not vim.g.basic_terminal then
+local function setup_highlights()
+    ft_hlgroups = {}
+    if vim.g.basic_terminal then return end
+
     local highlight_modes = { "normal", "visual", "replace", "insert", "command", "terminal" }
-    local colors = require("material.colors")
-    theme = vim.g.material_lualine_theme
+    local cs = require("slither.colorscheme")
+    local colors = cs.colors
+    theme = cs.statusline
 
     for _, mode in pairs(highlight_modes) do
         if theme[mode] == nil then theme[mode] = theme.normal end
@@ -111,8 +116,14 @@ if not vim.g.basic_terminal then
     vim.cmd.highlight("_statusline_b_diagnostic_hint guifg=" .. colors.lsp.hint .. " guibg=" .. theme.normal.b.bg .. " gui=nocombine")
 end
 
-local ft_hlgroups = {}
+setup_highlights()
+vim.api.nvim_create_autocmd("ColorScheme", {
+    group = vim.api.nvim_create_augroup("slither.statusline", { clear = true }),
+    callback = setup_highlights,
+})
+
 local devicons_ok, devicons = pcall(require, "nvim-web-devicons")
+local mc_ns = vim.api.nvim_create_namespace("nvim.multicursor")
 
 local highlight = "_normal"
 local function hlg(section, group)
@@ -121,33 +132,38 @@ local function hlg(section, group)
 end
 
 function _statusline()
+    local bufnr = vim.api.nvim_get_current_buf()
     local mode = vim.api.nvim_get_mode().mode
-    local a = " " .. (mode_map[mode] or ("UNKNOWN (" .. mode .. ")")) .. " "
+    local mode_name = mode_map[mode] or ("UNKNOWN (" .. mode .. ")")
+    local a = " " .. mode_name .. " "
+
+    local mc = #vim.api.nvim_buf_get_extmarks(bufnr, mc_ns, 0, -1)
+    if mc > 0 then
+        a = a .. "(" .. (vim.o.follow and "=" or "") .. mc .. "×) "
+    end
+
     local reg = vim.fn.reg_recording()
     if #reg > 0 then
         a = a .. "(@" .. reg .. ") "
     end
 
-    highlight = highlight_map[a]
-    if highlight == nil then
-        highlight = "_normal"
-    end
+    highlight = highlight_map[mode_name] or "_normal"
 
     local _b = {}
-    local bufnr = vim.api.nvim_get_current_buf()
     if vim.b.gitsigns_status and #vim.b.gitsigns_status > 0 then
         table.insert(_b, vim.b.gitsigns_status)
     end
 
     local d = {}
     local prefix = vim.g.statusline_icons and "icons" or "text"
-    local n = #vim.diagnostic.get(bufnr, { severity = vim.diagnostic.severity.ERROR })
+    local counts = vim.diagnostic.count(bufnr)
+    local n = counts[vim.diagnostic.severity.ERROR] or 0
     if n > 0 then table.insert(d, hlg("b", "_diagnostic_error") .. diagnostics[prefix].error .. n) end
-    n = #vim.diagnostic.get(bufnr, { severity = vim.diagnostic.severity.WARN })
+    n = counts[vim.diagnostic.severity.WARN] or 0
     if n > 0 then table.insert(d, hlg("b", "_diagnostic_warn") .. diagnostics[prefix].warn .. n) end
-    n = #vim.diagnostic.get(bufnr, { severity = vim.diagnostic.severity.INFO })
+    n = counts[vim.diagnostic.severity.INFO] or 0
     if n > 0 then table.insert(d, hlg("b", "_diagnostic_info") .. diagnostics[prefix].info .. n) end
-    n = #vim.diagnostic.get(bufnr, { severity = vim.diagnostic.severity.HINT })
+    n = counts[vim.diagnostic.severity.HINT] or 0
     if n > 0 then table.insert(d, hlg("b", "_diagnostic_hint") .. diagnostics[prefix].hint .. n) end
 
     if #d > 0 then
@@ -173,21 +189,28 @@ function _statusline()
     if #n > 0 then
         if vim.g.statusline_icons and devicons_ok then
             local icon, group = devicons.get_icon_by_filetype(n)
-            if ft_hlgroups[group] == nil and group ~= nil and theme ~= nil then
-                local hlgroup = vim.api.nvim_get_hl_by_name(group, true)
-                group = "_" .. group
-                vim.cmd.highlight("_statusline_c" .. group .. " guifg=#" .. string.format("%06x", hlgroup.foreground) .. " guibg=" .. theme.normal.c.bg .. " gui=nocombine")
-                ft_hlgroups[group] = true
+            local hl_key = nil
+            if group ~= nil and theme ~= nil then
+                hl_key = "_" .. group
+                if ft_hlgroups[hl_key] == nil then
+                    local hlgroup = vim.api.nvim_get_hl(0, { name = group, link = false })
+                    if hlgroup.fg ~= nil then
+                        vim.cmd.highlight("_statusline_c" .. hl_key .. " guifg=#" .. string.format("%06x", hlgroup.fg) .. " guibg=" .. theme.normal.c.bg .. " gui=nocombine")
+                        ft_hlgroups[hl_key] = true
+                    else
+                        hl_key = nil
+                    end
+                end
             end
-            if icon == nil or group == nil then
+            if icon == nil then
                 icon = ""
-                group = highlight
+                hl_key = nil
             end
-            n = hlg("c", group) .. icon .. hlg("c") .. " " .. n
+            n = hlg("c", hl_key) .. icon .. hlg("c") .. " " .. n
         end
         table.insert(_x, n)
     end
-    x = table.concat(_x, " " .. separators.component.right .. " ") .. " "
+    local x = table.concat(_x, " " .. separators.component.right .. " ") .. " "
 
     local separator = vim.g.basic_terminal and separators.component.left or separators.section.left
     local s = hlg("a") .. a

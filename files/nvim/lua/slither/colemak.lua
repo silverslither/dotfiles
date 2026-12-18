@@ -6,7 +6,10 @@ elseif (desktop == "Hyprland") then
     handle = io.popen([[hyprctl devices -j | jq -r ".keyboards.[]|select(.main==true)|.active_keymap"]])
 end
 
-local function L() vim.cmd("norm! " .. math.max(1, math.floor(0.5 * vim.fn.getwininfo(vim.fn.win_getid())[1].height - 1)) .. "gjzzm'") end
+local function L()
+    if vim.v.cascading then return end
+    vim.cmd("norm! " .. math.max(1, math.floor(0.5 * vim.fn.getwininfo(vim.fn.win_getid())[1].height - 1)) .. "gjzzm'")
+end
 
 if (handle ~= nil) then
     local layout = handle:read("*a")
@@ -26,9 +29,11 @@ if (handle ~= nil) then
         vim.keymap.set({ "n", "o" }, "N", "J")
         vim.keymap.set({ "n", "o" }, "gN", "gJ")
 
-        vim.keymap.set({ "n", "x", "o" }, "k", "nzzzv")
+        vim.keymap.set("n", "k", "nzzzv")
+        vim.keymap.set("n", "K", "Nzzzv")
+        vim.keymap.set({ "x", "o" }, "k", "n")
+        vim.keymap.set({ "x", "o" }, "K", "N")
         vim.keymap.set({ "o" }, "gk", "gn")
-        vim.keymap.set({ "n", "x", "o" }, "K", "Nzzzv")
 
         vim.keymap.set({ "n", "x", "o" }, "e", function()
             return vim.v.count == 0 and "gk" or "k"
@@ -49,7 +54,13 @@ if (handle ~= nil) then
         vim.keymap.set({ "n", "x", "o" }, "L", "I")
 
         vim.keymap.del({ "o", "x" }, "in")
-        vim.keymap.set({ "o", "x" }, "ln", "in")
+        vim.keymap.set({ "o", "x" }, "<leader>n", function()
+            if vim.treesitter.get_parser(nil, nil, { error = false }) then
+                vim.treesitter.select("child", vim.v.count1)
+            else
+                vim.lsp.buf.selection_range(-vim.v.count1)
+            end
+        end)
 
         -- editing
         vim.keymap.set("x", "N", ":m '>+1<CR>gv=gv")
@@ -68,31 +79,29 @@ if (handle ~= nil) then
         vim.keymap.set("t", "<C-n>", "<C-\\><C-n><C-w>j")
         vim.keymap.set("t", "<C-w>n", "<C-\\><C-n><C-w>J")
 
-        vim.keymap.set({ "n", "x", "o" }, "<C-w>k", vim.cmd.vnew)
-        vim.keymap.set({ "n", "x", "o" }, "<C-w><C-k>", vim.cmd.vnew)
+        vim.keymap.set({ "n", "x", "o" }, { "<C-w>k", "<C-w><C-k>" }, vim.cmd.vnew)
 
         vim.keymap.set({ "n", "x", "o" }, "<C-e>", "<C-w>k")
         vim.keymap.set({ "n", "x", "o" }, "<C-w>e", "<C-w>K")
         vim.keymap.set("t", "<C-e>", "<C-\\><C-n><C-w>k")
         vim.keymap.set("t", "<C-w>e", "<C-\\><C-n><C-w>K")
 
-        vim.keymap.set({ "n", "x", "o", "t" }, "<C-j>", "<nop>")
-        vim.keymap.set({ "n", "x", "o", "t" }, "<C-w>j", "<nop>")
-
         vim.keymap.set({ "n", "x", "o" }, "<C-i>", "<C-w>l")
         vim.keymap.set({ "n", "x", "o" }, "<C-w>i", "<C-w>L")
         vim.keymap.set("t", "<C-i>", "<C-\\><C-n><C-w>l")
         vim.keymap.set("t", "<C-w>i", "<C-\\><C-n><C-w>L")
+        vim.keymap.set("n", "g<C-o>", "<C-i>")
 
-        vim.keymap.set({ "n", "x", "o", "t" }, "<C-l>", "<nop>")
-        vim.keymap.set({ "n", "x", "o", "t" }, "<C-w>l", "<nop>")
+        vim.keymap.set({ "n", "x", "o", "t" }, { "<C-j>", "<C-w>j", "<C-l>", "<C-w>l" }, "<nop>")
 
-        local nvls = require("nvls")
-        local options = nvls.get_nvls_options()
-        options.player.mappings.backward = "n"
-        options.player.mappings.small_backward = "N"
-        options.player.mappings.forward = "e"
-        options.player.mappings.small_forward = "E"
-        nvls.setup(options)
+        local ok, nvls = pcall(require, "nvls")
+        if ok then
+            local options = nvls.get_nvls_options()
+            options.player.mappings.backward = "n"
+            options.player.mappings.small_backward = "N"
+            options.player.mappings.forward = "e"
+            options.player.mappings.small_forward = "E"
+            nvls.setup(options)
+        end
     end
 end

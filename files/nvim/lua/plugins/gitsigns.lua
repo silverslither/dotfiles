@@ -7,8 +7,8 @@ local function remap_blame_open(event)
     end)
     if not edit or not edit.callback then return end
 
-    vim.keymap.set("n", "o", edit.callback, { buffer = buf, expr = true, desc = edit.desc })
-    vim.keymap.del("n", "e", { buffer = buf })
+    vim.keymap.set("n", "o", edit.callback, { buf = buf, expr = true, desc = edit.desc })
+    vim.keymap.del("n", "e", { buf = buf })
 
     local menu = "]GitsignsBlame"
     local item = vim.iter(vim.fn.menu_info(menu, "n").submenus or {}):find(function(label)
@@ -35,7 +35,8 @@ local function _config()
             if status.removed and status.removed > 0 then
                 table.insert(s, "%#_statusline_b_diff_removed#-" .. status.removed)
             end
-            return " " .. (status.head == nil and "" or status.head) .. (#s > 1 and table.concat(s, " ") or "")
+            local head = (status.head or ""):gsub("%%", "%%%%")
+            return " " .. head .. (#s > 1 and table.concat(s, " ") or "")
         end
     })
 
@@ -49,7 +50,6 @@ end
 return {
     "lewis6991/gitsigns.nvim",
     dependencies = {
-        "marko-cerovac/material.nvim",
         "nvim-tree/nvim-web-devicons"
     },
     config = _config

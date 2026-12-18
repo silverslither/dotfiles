@@ -6,7 +6,7 @@ local function _config()
         pattern = { "*" },
         callback = function()
             if pcall(vim.treesitter.start) then
-                vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+                vim.bo.indentexpr = require("nvim-treesitter").indentexpr
             end
         end
     })

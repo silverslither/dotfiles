@@ -21,6 +21,11 @@ vim.o.termguicolors = true
 
 vim.g.basic_terminal = vim.g.vscode or (os.getenv("TERM") == "linux" and not vim.g.started_by_firenvim)
 
+if not vim.g.basic_terminal then
+    vim.o.background = "dark"
+    vim.cmd.colorscheme("slither")
+end
+
 require("lazy").setup({
     spec = "plugins",
     rocks = {

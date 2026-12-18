@@ -50,17 +50,17 @@ local function _config()
             }
         }
     })
-
-    vim.keymap.set("n", "<leader>fe", fzf_lua.files, {})
-    vim.keymap.set("n", "<leader>fs", fzf_lua.live_grep, {})
-    vim.keymap.set("n", "<leader>b", fzf_lua.buffers, {})
-    vim.keymap.set("n", "g/", fzf_lua.lsp_document_symbols, {})
-    vim.keymap.set("n", "gr", function()
-        fzf_lua.lsp_references({ jump1 = false })
-    end, {})
 end
 
 return {
     "ibhagwan/fzf-lua",
+    lazy = false,
+    keys = {
+        { "<leader>fe", function() require("fzf-lua").files() end },
+        { "<leader>fs", function() require("fzf-lua").live_grep() end },
+        { "<leader>b",  function() require("fzf-lua").buffers() end },
+        { "g/",         function() require("fzf-lua").lsp_document_symbols() end },
+        { "grr",        function() require("fzf-lua").lsp_references({ jump1 = false }) end },
+    },
     config = _config
 }

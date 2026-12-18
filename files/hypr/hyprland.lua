@@ -1,4 +1,9 @@
-hl.monitor({ output = "eDP-1", mode = "2560x1600@165", position = "0x0", scale = 1.33, bitdepth = 10, icc = "/usr/local/share/color/icc/TPLCD_3215_DCIP3.icm" })
+local ac_file = io.open("/sys/class/power_supply/ACAD/online", "r")
+local on_ac = ac_file and ac_file:read("*l") == "1"
+if ac_file then ac_file:close() end
+local edp_rr = on_ac and "165" or "60"
+
+hl.monitor({ output = "eDP-1", mode = "2560x1600@" .. edp_rr, position = "0x0", scale = 1.33, bitdepth = 10, icc = "/usr/local/share/color/icc/TPLCD_3215_DCIP3.icm" })
 hl.monitor({ output = "HDMI-A-1",  mode = "preferred", position = "auto", scale = 1, bitdepth = 10, icc = "/usr/local/share/color/icc/G50A_sRGB.icm" })
 
 
@@ -56,7 +61,7 @@ hl.config({
             enabled = true,
             size = 6,
             passes = 3,
-            xray = true,
+            xray = false,
             popups = true,
         },
         shadow = {
@@ -233,7 +238,6 @@ hl.window_rule({
 })
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("sleep 1; set-power-profile")
     hl.exec_cmd(BCTL_SELECTOR .. "set 40%")
     hl.exec_cmd("swaybg -m fill -i /home/slither/Pictures/NASA_APOD_20181006.png")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
